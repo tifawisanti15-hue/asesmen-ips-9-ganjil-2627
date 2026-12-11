@@ -1,16 +1,30 @@
 import React, { useState } from 'react';
 import { GoogleAuthProvider, signInWithPopup, signInWithRedirect } from 'firebase/auth';
-import { BookOpenCheck, CheckCircle2, FileSpreadsheet, ScanLine, ShieldCheck, Smartphone } from 'lucide-react';
+import {
+  BookOpenCheck,
+  Check,
+  CheckCircle2,
+  Copy,
+  ExternalLink,
+  FileSpreadsheet,
+  ScanLine,
+  ShieldCheck,
+  Smartphone,
+} from 'lucide-react';
 import { auth } from '../lib/firebase';
+import firebaseConfig from '../../firebase-applet-config.json';
 
 export const LoginView: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [unauthorizedHost, setUnauthorizedHost] = useState('');
+  const [copiedHost, setCopiedHost] = useState(false);
   const [showRedirectFallback, setShowRedirectFallback] = useState(false);
 
   const handleGoogleLogin = async () => {
     setLoading(true);
     setError('');
+    setUnauthorizedHost('');
     setShowRedirectFallback(false);
     try {
       const provider = new GoogleAuthProvider();
@@ -22,8 +36,10 @@ export const LoginView: React.FC = () => {
         setError('Browser HP memblokir jendela pop-up. Gunakan tombol Login Mode HP (Redirect) di bawah.');
         setShowRedirectFallback(true);
       } else if (msg.includes('unauthorized-domain')) {
+        const host = window.location.hostname;
+        setUnauthorizedHost(host);
         setError(
-          `Domain (${window.location.hostname}) belum terdaftar di Firebase Authentication > Settings > Authorized domains. Tambahkan domain ini di Firebase Console.`
+          `Domain (${host}) belum terdaftar di Firebase Authentication > Settings > Authorized domains.`
         );
       } else if (msg.includes('popup-closed-by-user')) {
         setError('Jendela login ditutup sebelum selesai. Silakan coba lagi.');
@@ -32,6 +48,17 @@ export const LoginView: React.FC = () => {
       }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleCopyHost = async () => {
+    if (!unauthorizedHost) return;
+    try {
+      await navigator.clipboard.writeText(unauthorizedHost);
+      setCopiedHost(true);
+      setTimeout(() => setCopiedHost(false), 2000);
+    } catch {
+      // Clipboard fallback ignored if blocked
     }
   };
 
@@ -47,6 +74,8 @@ export const LoginView: React.FC = () => {
       setLoading(false);
     }
   };
+
+  const firebaseAuthSettingsUrl = `https://console.firebase.google.com/project/${firebaseConfig.projectId}/authentication/settings`;
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-6 sm:py-12 px-4 sm:px-6 lg:px-8">
@@ -142,8 +171,40 @@ export const LoginView: React.FC = () => {
             </div>
 
             {error && (
-              <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-xs leading-relaxed">
-                {error}
+              <div className="bg-red-50 border border-red-200 text-red-800 rounded-lg p-3.5 text-xs leading-relaxed space-y-2.5">
+                <div className="font-medium">{error}</div>
+                {unauthorizedHost && (
+                  <div className="pt-2 border-t border-red-200 space-y-2 text-red-900">
+                    <div className="font-semibold">Cara Mengaktifkan Domain Vercel Ini:</div>
+                    <ol className="list-decimal list-inside space-y-1">
+                      <li>Salin nama domain di bawah ini (atau gunakan domain utama Production Vercel agar tidak berubah-ubah).</li>
+                      <li>
+                        Buka Firebase Console &gt; <strong>Authentication</strong> &gt; <strong>Settings</strong> &gt;{' '}
+                        <strong>Authorized domains</strong> &gt; <strong>Add domain</strong>.
+                      </li>
+                      <li>Tempel domain tersebut, simpan, lalu muat ulang halaman ini.</li>
+                    </ol>
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={handleCopyHost}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white border border-red-300 text-red-800 hover:bg-red-100 rounded-md font-semibold whitespace-nowrap"
+                      >
+                        {copiedHost ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                        {copiedHost ? 'Domain Disalin' : 'Salin Domain'}
+                      </button>
+                      <a
+                        href={firebaseAuthSettingsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-red-700 hover:bg-red-800 text-white rounded-md font-semibold whitespace-nowrap"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        Buka Firebase Console
+                      </a>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -152,7 +213,7 @@ export const LoginView: React.FC = () => {
                 type="button"
                 onClick={handleGoogleLogin}
                 disabled={loading}
-                className="w-full min-h-[44px] flex items-center justify-center gap-3 px-5 py-3 bg-[#0F294A] hover:bg-[#173B69] disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors"
+                className="w-full min-h-[44px] flex items-center justify-center gap-2.5 px-4 py-3 bg-[#0F294A] hover:bg-[#173B69] disabled:opacity-60 text-white text-xs sm:text-sm font-semibold rounded-lg transition-colors whitespace-nowrap"
               >
                 <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                   <path
