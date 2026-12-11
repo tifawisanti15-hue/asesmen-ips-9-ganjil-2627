@@ -1,0 +1,265 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'tifawisanti15@guru.smp.belajar.id' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidTeacherProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'schoolName', 'nip', 'defaultKktp', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 150
+        && (!('schoolName' in data) || (data.schoolName is string && data.schoolName.size() <= 200))
+        && (!('nip' in data) || (data.nip is string && data.nip.size() <= 60))
+        && (!('defaultKktp' in data) || (data.defaultKktp is number && data.defaultKktp >= 0 && data.defaultKktp <= 100))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAssessment(data, assessmentId) {
+      return data.keys().hasAll([
+          'id', 'teacherUid', 'title', 'subject', 'gradeLevel', 'academicYear',
+          'teacherName', 'durationMinutes', 'kktp', 'mcCount', 'essayCount',
+          'mcMaxScore', 'essayMaxScore', 'totalMaxScore', 'isConfirmed',
+          'mcQuestions', 'essayQuestions', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'teacherUid', 'title', 'subject', 'gradeLevel', 'academicYear',
+          'teacherName', 'schoolName', 'durationMinutes', 'kktp', 'mcCount', 'essayCount',
+          'mcMaxScore', 'essayMaxScore', 'totalMaxScore', 'isConfirmed',
+          'sourceExamFileName', 'sourceRubricFileName', 'extractionWarnings',
+          'mcQuestions', 'essayQuestions', 'ljkConfig', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == assessmentId && isValidId(data.id)
+        && data.teacherUid is string && data.teacherUid == request.auth.uid && isValidId(data.teacherUid)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 120
+        && data.gradeLevel is string && data.gradeLevel.size() >= 1 && data.gradeLevel.size() <= 60
+        && data.academicYear is string && data.academicYear.size() >= 1 && data.academicYear.size() <= 40
+        && data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 150
+        && (!('schoolName' in data) || (data.schoolName is string && data.schoolName.size() <= 200))
+        && data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 600
+        && data.kktp is number && data.kktp >= 0 && data.kktp <= 100
+        && data.mcCount is int && data.mcCount >= 1 && data.mcCount <= 50
+        && data.essayCount is int && data.essayCount >= 1 && data.essayCount <= 10
+        && data.mcMaxScore is int && data.mcMaxScore == 40
+        && data.essayMaxScore is int && data.essayMaxScore == 30
+        && data.totalMaxScore is int && data.totalMaxScore == 70
+        && data.isConfirmed is bool
+        && (!('sourceExamFileName' in data) || (data.sourceExamFileName is string && data.sourceExamFileName.size() <= 255))
+        && (!('sourceRubricFileName' in data) || (data.sourceRubricFileName is string && data.sourceRubricFileName.size() <= 255))
+        && (!('extractionWarnings' in data) || (data.extractionWarnings is list && data.extractionWarnings.size() <= 30))
+        && data.mcQuestions is list && data.mcQuestions.size() >= 1 && data.mcQuestions.size() <= 50
+        && data.mcQuestions[0] is map
+        && data.essayQuestions is list && data.essayQuestions.size() >= 1 && data.essayQuestions.size() <= 10
+        && data.essayQuestions[0] is map
+        && (!('ljkConfig' in data) || data.ljkConfig is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudent(data, studentId) {
+      return data.keys().hasAll(['id', 'teacherUid', 'name', 'className', 'absentNumber', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'teacherUid', 'name', 'className', 'absentNumber', 'nis', 'nisn', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == studentId && isValidId(data.id)
+        && data.teacherUid is string && data.teacherUid == request.auth.uid && isValidId(data.teacherUid)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 150
+        && data.className is string && data.className.size() >= 1 && data.className.size() <= 40
+        && data.absentNumber is int && data.absentNumber >= 1 && data.absentNumber <= 999
+        && (!('nis' in data) || (data.nis is string && data.nis.size() <= 40))
+        && (!('nisn' in data) || (data.nisn is string && data.nisn.size() <= 40))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubmission(data, submissionId) {
+      return data.keys().hasAll([
+          'id', 'teacherUid', 'assessmentId', 'studentId', 'studentName',
+          'className', 'absentNumber', 'mcAnswers', 'mcCorrectCount', 'mcScore',
+          'essayResults', 'essayScore', 'totalScore', 'finalGrade', 'gradingStatus',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'teacherUid', 'assessmentId', 'studentId', 'studentName',
+          'className', 'absentNumber', 'nis', 'mcAnswers', 'mcCorrectCount', 'mcScore',
+          'mcSheetImagePath', 'essaySheetImagePaths', 'essayResults', 'essayScore',
+          'totalScore', 'finalGrade', 'teacherNotes', 'gradingStatus',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == submissionId && isValidId(data.id)
+        && data.teacherUid is string && data.teacherUid == request.auth.uid && isValidId(data.teacherUid)
+        && data.assessmentId is string && isValidId(data.assessmentId)
+        && data.studentId is string && isValidId(data.studentId)
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 150
+        && data.className is string && data.className.size() >= 1 && data.className.size() <= 40
+        && data.absentNumber is int && data.absentNumber >= 1 && data.absentNumber <= 999
+        && (!('nis' in data) || (data.nis is string && data.nis.size() <= 40))
+        && data.mcAnswers is list && data.mcAnswers.size() == 40
+        && data.mcAnswers[0] is string
+        && data.mcCorrectCount is int && data.mcCorrectCount >= 0 && data.mcCorrectCount <= 40
+        && data.mcScore is int && data.mcScore >= 0 && data.mcScore <= 40
+        && (!('mcSheetImagePath' in data) || (data.mcSheetImagePath is string && data.mcSheetImagePath.size() <= 300))
+        && (!('essaySheetImagePaths' in data) || (data.essaySheetImagePaths is list && data.essaySheetImagePaths.size() <= 5))
+        && data.essayResults is list && data.essayResults.size() == 5
+        && data.essayResults[0] is map
+        && data.essayScore is number && data.essayScore >= 0 && data.essayScore <= 30
+        && data.totalScore is number && data.totalScore >= 0 && data.totalScore <= 70
+        && data.finalGrade is number && data.finalGrade >= 0 && data.finalGrade <= 100
+        && (!('teacherNotes' in data) || (data.teacherNotes is string && data.teacherNotes.size() <= 2000))
+        && data.gradingStatus in ['belum_dikoreksi', 'perlu_verifikasi', 'selesai']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // PII Isolation: Only owner or admin can access their profile
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidTeacherProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && (isOwner(userId) || isAdmin())
+        && isValidTeacherProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'schoolName', 'nip', 'defaultKktp', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Assessments owned by teacher
+    match /assessments/{assessmentId} {
+      allow get: if isValidId(assessmentId) && isSignedIn() && (existing().teacherUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().teacherUid == request.auth.uid || isAdmin());
+      allow create: if isValidId(assessmentId)
+        && isSignedIn()
+        && isValidAssessment(incoming(), assessmentId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(assessmentId)
+        && isSignedIn()
+        && (existing().teacherUid == request.auth.uid || isAdmin())
+        && isValidAssessment(incoming(), assessmentId)
+        && incoming().id == existing().id
+        && incoming().teacherUid == existing().teacherUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'subject', 'gradeLevel', 'academicYear', 'teacherName',
+            'schoolName', 'durationMinutes', 'kktp', 'isConfirmed',
+            'sourceExamFileName', 'sourceRubricFileName', 'extractionWarnings',
+            'mcQuestions', 'essayQuestions', 'ljkConfig', 'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(assessmentId) && isSignedIn() && (existing().teacherUid == request.auth.uid || isAdmin());
+    }
+
+    // Students owned by teacher
+    match /students/{studentId} {
+      allow get: if isValidId(studentId) && isSignedIn() && (existing().teacherUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().teacherUid == request.auth.uid || isAdmin());
+      allow create: if isValidId(studentId)
+        && isSignedIn()
+        && isValidStudent(incoming(), studentId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(studentId)
+        && isSignedIn()
+        && (existing().teacherUid == request.auth.uid || isAdmin())
+        && isValidStudent(incoming(), studentId)
+        && incoming().id == existing().id
+        && incoming().teacherUid == existing().teacherUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'className', 'absentNumber', 'nis', 'nisn', 'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(studentId) && isSignedIn() && (existing().teacherUid == request.auth.uid || isAdmin());
+    }
+
+    // Submissions owned by teacher, strictly linked to existing assessment & student owned by same teacher
+    match /submissions/{submissionId} {
+      allow get: if isValidId(submissionId) && isSignedIn() && (existing().teacherUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().teacherUid == request.auth.uid || isAdmin());
+      allow create: if isValidId(submissionId)
+        && isSignedIn()
+        && isValidSubmission(incoming(), submissionId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/assessments/$(incoming().assessmentId))
+        && get(/databases/$(database)/documents/assessments/$(incoming().assessmentId)).data.teacherUid == request.auth.uid
+        && exists(/databases/$(database)/documents/students/$(incoming().studentId))
+        && get(/databases/$(database)/documents/students/$(incoming().studentId)).data.teacherUid == request.auth.uid;
+      allow update: if isValidId(submissionId)
+        && isSignedIn()
+        && (existing().teacherUid == request.auth.uid || isAdmin())
+        && isValidSubmission(incoming(), submissionId)
+        && incoming().id == existing().id
+        && incoming().teacherUid == existing().teacherUid
+        && incoming().assessmentId == existing().assessmentId
+        && incoming().studentId == existing().studentId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'studentName', 'className', 'absentNumber', 'nis',
+            'mcAnswers', 'mcCorrectCount', 'mcScore', 'mcSheetImagePath',
+            'essaySheetImagePaths', 'essayResults', 'essayScore',
+            'totalScore', 'finalGrade', 'teacherNotes', 'gradingStatus',
+            'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(submissionId) && isSignedIn() && (existing().teacherUid == request.auth.uid || isAdmin());
+    }
+
+    // Startup connection test document (read-only)
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+  }
+}

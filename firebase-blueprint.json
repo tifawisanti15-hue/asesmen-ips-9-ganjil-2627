@@ -1,0 +1,354 @@
+{
+  "entities": {
+    "TeacherProfile": {
+      "title": "TeacherProfile",
+      "description": "Profil guru pengampu IPS yang login ke aplikasi CERDAS IPS.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "schoolName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "nip": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "defaultKktp": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "Assessment": {
+      "title": "Assessment",
+      "description": "Data asesmen IPS Kelas IX beserta soal PG 1-40, kunci jawaban, dan rubrik uraian 41-45.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teacherUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "gradeLevel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "academicYear": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "teacherName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "schoolName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "durationMinutes": {
+          "type": "integer"
+        },
+        "kktp": {
+          "type": "number"
+        },
+        "mcCount": {
+          "type": "integer"
+        },
+        "essayCount": {
+          "type": "integer"
+        },
+        "mcMaxScore": {
+          "type": "integer"
+        },
+        "essayMaxScore": {
+          "type": "integer"
+        },
+        "totalMaxScore": {
+          "type": "integer"
+        },
+        "isConfirmed": {
+          "type": "boolean"
+        },
+        "sourceExamFileName": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "sourceRubricFileName": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "extractionWarnings": {
+          "type": "array"
+        },
+        "mcQuestions": {
+          "type": "array"
+        },
+        "essayQuestions": {
+          "type": "array"
+        },
+        "ljkConfig": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "teacherUid",
+        "title",
+        "subject",
+        "gradeLevel",
+        "academicYear",
+        "teacherName",
+        "durationMinutes",
+        "kktp",
+        "mcCount",
+        "essayCount",
+        "mcMaxScore",
+        "essayMaxScore",
+        "totalMaxScore",
+        "isConfirmed",
+        "mcQuestions",
+        "essayQuestions",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Identitas peserta didik kelas IX yang dikelola oleh guru.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teacherUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "className": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "absentNumber": {
+          "type": "integer"
+        },
+        "nis": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "nisn": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "teacherUid",
+        "name",
+        "className",
+        "absentNumber",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Submission": {
+      "title": "Submission",
+      "description": "Hasil pembacaan lembar jawaban, koreksi pilihan ganda, koreksi uraian per komponen rubrik, dan nilai akhir peserta didik.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teacherUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "assessmentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "className": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "absentNumber": {
+          "type": "integer"
+        },
+        "nis": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "mcAnswers": {
+          "type": "array"
+        },
+        "mcCorrectCount": {
+          "type": "integer"
+        },
+        "mcScore": {
+          "type": "integer"
+        },
+        "mcSheetImagePath": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "essaySheetImagePaths": {
+          "type": "array"
+        },
+        "essayResults": {
+          "type": "array"
+        },
+        "essayScore": {
+          "type": "number"
+        },
+        "totalScore": {
+          "type": "number"
+        },
+        "finalGrade": {
+          "type": "number"
+        },
+        "teacherNotes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "gradingStatus": {
+          "type": "string",
+          "enum": ["belum_dikoreksi", "perlu_verifikasi", "selesai"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "teacherUid",
+        "assessmentId",
+        "studentId",
+        "studentName",
+        "className",
+        "absentNumber",
+        "mcAnswers",
+        "mcCorrectCount",
+        "mcScore",
+        "essayResults",
+        "essayScore",
+        "totalScore",
+        "finalGrade",
+        "gradingStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/TeacherProfile" },
+      "description": "Profil pribadi guru terautentikasi."
+    },
+    "/assessments/{assessmentId}": {
+      "schema": { "$ref": "#/entities/Assessment" },
+      "description": "Asesmen IPS kelas IX beserta kunci jawaban PG 1-40 dan rubrik uraian 41-45."
+    },
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Daftar peserta didik milik guru."
+    },
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/Submission" },
+      "description": "Hasil koreksi jawaban pilihan ganda dan uraian per peserta didik."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "CERDAS IPS - Cek, Evaluasi, dan Rekapitulasi Asesmen IPS",
+  "description": "Aplikasi web koreksi otomatis Asesmen Sumatif Akhir Semester Ganjil IPS Kelas IX SMP Tahun Pelajaran 2026/2027 menggunakan OCR AI Vision dan rubrik penskoran resmi.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
